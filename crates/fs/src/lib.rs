@@ -5,14 +5,17 @@
 //! renames over it, so a crash, a full disk or a failed write never leaves a project, a device,
 //! a backup journal or the settings half written; [`write_atomic_with`] does the same for a file
 //! written piece by piece. Every crate that saves a file it reads again does it through here, at
-//! any layer, so this crate depends on nothing but, on Unix, `libc` for the one open flag the
-//! standard library does not name. [`keep_newest`] is the one way a folder of backups, crash
+//! any layer. Unix uses `libc` for the one open flag the standard library does not name;
+//! the browser uses the in-memory file system. [`keep_newest`] is the one way a folder of backups, crash
 //! files or caches keeps only its newest files. [`read_plain`] reads a file a project names
 //! (a NAM model, an IR) only when it is a plain file, never waiting on a pipe.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
+
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;
 
 /// Writes `bytes` to `path` whole or not at all: to `<path>.saving` beside it, flushed to the
 /// disk, then renamed over `path` in one step, so a reader sees the old file or the new one.

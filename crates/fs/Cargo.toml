@@ -11,5 +11,8 @@ rust-version.workspace = true
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"  # MIT OR Apache-2.0; O_NONBLOCK for read_plain
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+suhina-playground = { path = "../playground" }
+
 [lints]
 workspace = true

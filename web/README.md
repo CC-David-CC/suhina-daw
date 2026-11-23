@@ -5,7 +5,8 @@ browser port adapts the standalone OpenPlayground patch set at commit
 `4317d6b7ec991926713fd1af1bc715c42c0e8a55` to Suhina commit
 `fe2db4a24b439acd440bbc1f51a6e0dda823ccf3`.
 
-Use Rust 1.99.1 with the `wasm32-unknown-unknown` target and Trunk 0.21.14.
+Use Rust 1.99.1 with the `wasm32-unknown-unknown` target, Trunk 0.21.14 and
+Python 3 for the HTML post-build hook.
 From `apps/suhina-web`, run `trunk build --release --locked`. Trunk uses the
 wasm-bindgen version in the workspace lockfile. Package the output under
 `native/`, copy `web/mount.mjs` to `index.mjs` and include

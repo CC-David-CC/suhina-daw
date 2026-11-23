@@ -27,6 +27,8 @@ thread_local! {
     static CTX: std::cell::OnceCell<egui::Context> = const { std::cell::OnceCell::new() };
     /// Files that came in from Playground (Open, "Open in Suhina"), with how to open them, for the next frame.
     static OPENED: RefCell<Vec<(PathBuf, OpenAs)>> = const { RefCell::new(Vec::new()) };
+    /// A project selected in the File menu's workspace picker.
+    static PICKED_PROJECT: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
     /// A folder selected through the workspace picker.
     static SAVE_FOLDER: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
     /// Dropped files whose bytes are in memory now, for the next frame.
@@ -154,7 +156,7 @@ fn pick_project() {
         if let Some(file) = js_sys::Array::from(&picked).iter().next()
             && let Some(path) = bring_in(&file).await
         {
-            OPENED.with_borrow_mut(|o| o.push((path, OpenAs::NewTab)));
+            PICKED_PROJECT.with_borrow_mut(|slot| *slot = Some(path));
             repaint();
         }
     });
@@ -259,6 +261,9 @@ impl Web {
                 let paths = serde_json::json!({ "paths": [path.display().to_string()], "scene": 1 });
                 self.app.run(&suhina_ui::kit::widgets::Action::new("clip.addFiles", paths));
             }
+        }
+        if let Some(path) = PICKED_PROJECT.take() {
+            self.app.set_picked(PickField::OpenProject, path);
         }
         if let Some((path, how)) = self.app.take_open_request() {
             self.open(&path, how);

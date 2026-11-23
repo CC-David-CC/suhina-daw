@@ -114,14 +114,17 @@ impl AudioSystem for WebOutput {
         let config =
             cpal::StreamConfig { channels: 2, sample_rate, buffer_size: cpal::BufferSize::Fixed(BUFFER_FRAMES) };
         let (watching, failing) = (Arc::clone(&progress), Arc::clone(&progress));
-        let mut cue = Vec::new();
+        let mut cue = vec![0.0; BUFFER_FRAMES as usize * usize::from(config.channels)];
         let stream = device
             .build_output_stream(
                 config,
                 move |out: &mut [f32], _: &cpal::OutputCallbackInfo| {
-                    cue.resize(out.len(), 0.0);
+                    let Some(cue) = cue.get_mut(..out.len()) else {
+                        out.fill(0.0);
+                        return;
+                    };
                     renderer.set_live_clock(suhina_engine::live_now(), (out.len() / 2) as u32);
-                    renderer.process_with_cue(out, &mut cue);
+                    renderer.process_with_cue(out, cue);
                     watching.callback_frames.store(out.len() / 2, Ordering::Relaxed);
                     watching.frames.fetch_add((out.len() / 2) as u64, Ordering::Relaxed);
                 },

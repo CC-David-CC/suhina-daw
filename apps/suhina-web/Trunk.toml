@@ -2,3 +2,8 @@
 target = "index.html"
 public_url = "./"
 filehash = false
+
+[[hooks]]
+stage = "post_build"
+command = "python3"
+command_arguments = ["prepare-webos-html.py"]
