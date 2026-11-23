@@ -1847,7 +1847,9 @@ pub fn connect(address: &str) -> Result<Stream, PluginError> {
 mod tests;
 
 // Playground's browser build: no plug-in hosts there (patches/ableton-live.yaml).
-#[cfg(target_arch = "wasm32")] use suhina_playground::interprocess;
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::interprocess;
 
 // Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
-#[cfg(target_arch = "wasm32")] use suhina_playground::std;
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;

@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
 use eframe::egui;
-use suhina_playground::std::fs;
 use suhina_engine::model::LaneData;
+use suhina_playground::std::fs;
 use suhina_session::{ProjectId, Session};
 use suhina_ui::interaction::pick::PickField;
 use suhina_ui::settings::Settings;
@@ -54,10 +54,7 @@ fn call(method: &str, args: &[JsValue]) -> Option<JsValue> {
 
 async fn wait(v: Option<JsValue>) -> Option<JsValue> {
     let promise = v?.dyn_into::<js_sys::Promise>().ok()?;
-    wasm_bindgen_futures::JsFuture::from(promise)
-        .await
-        .ok()
-        .filter(|value| !value.is_null() && !value.is_undefined())
+    wasm_bindgen_futures::JsFuture::from(promise).await.ok().filter(|value| !value.is_null() && !value.is_undefined())
 }
 
 fn storage() -> Option<web_sys::Storage> {
@@ -90,13 +87,11 @@ fn media_paths(session: &Session, folder: &Path) -> BTreeSet<PathBuf> {
     let samplers = suhina_media::sampler_devices(project)
         .into_iter()
         .filter_map(|device| Some((device.sample_file()?, device.sample_absolute_file())));
-    let clips = project.contents.iter().flat_map(|content| &content.lanes).filter_map(|lane| {
-        match &lane.data {
-            LaneData::Audio(region) if !region.file.is_empty() => {
-                Some((region.file.as_str(), region.absolute_file.as_deref()))
-            }
-            _ => None,
+    let clips = project.contents.iter().flat_map(|content| &content.lanes).filter_map(|lane| match &lane.data {
+        LaneData::Audio(region) if !region.file.is_empty() => {
+            Some((region.file.as_str(), region.absolute_file.as_deref()))
         }
+        _ => None,
     });
     samplers
         .chain(clips)
@@ -182,7 +177,13 @@ impl egui::DroppedFile for InMemory {
 /// `session`'s project playing on the browser's audio, stopped.
 fn play(session: &Session) -> Result<suhina_session::audio::Opened, String> {
     use suhina_session::audio::{AudioSystem as _, OutputChoice};
-    crate::audio::WebOutput.open(session.project(), session.audio(), session.device_assets(), &OutputChoice::default(), None)
+    crate::audio::WebOutput.open(
+        session.project(),
+        session.audio(),
+        session.device_assets(),
+        &OutputChoice::default(),
+        None,
+    )
 }
 
 type ProjectBindings = (Option<ProjectId>, Vec<(ProjectId, Option<PathBuf>)>);
@@ -200,8 +201,10 @@ impl Web {
         suhina_ui::kit::theme::install(&cc.egui_ctx);
         let mut app = App::new();
         app.projects_mut().set_audio_system(std::sync::Arc::new(crate::audio::WebOutput));
-        let (settings, mut warnings) = stored(SETTINGS_KEY).map_or_else(|| (Settings::default(), Vec::new()), |t| Settings::from_text(&t));
-        let (keymap, keymap_warnings) = stored(KEYMAP_KEY).map_or_else(|| (Keymap::default(), Vec::new()), |t| Keymap::from_json(&t));
+        let (settings, mut warnings) =
+            stored(SETTINGS_KEY).map_or_else(|| (Settings::default(), Vec::new()), |t| Settings::from_text(&t));
+        let (keymap, keymap_warnings) =
+            stored(KEYMAP_KEY).map_or_else(|| (Keymap::default(), Vec::new()), |t| Keymap::from_json(&t));
         warnings.extend(keymap_warnings);
         app.projects_mut().set_output_choice(settings.output_choice());
         app.set_default_folders(PROJECTS.into(), TEMPLATES.into());
@@ -262,7 +265,9 @@ impl Web {
         }
         if let Some(new) = self.app.take_new_request() {
             let made = match new {
-                NewProject::Blank { returns } => Ok((Session::new(suhina_session::blank_project_with(returns)), Vec::new())),
+                NewProject::Blank { returns } => {
+                    Ok((Session::new(suhina_session::blank_project_with(returns)), Vec::new()))
+                }
                 NewProject::Template(path) => Session::from_template(&path, None),
             };
             match made {
@@ -323,9 +328,10 @@ impl Web {
         let active = projects.active();
         let project_id = |id: Option<ProjectId>| id.map_or(JsValue::NULL, |id| id.0.into());
         if changes.length() > 0 {
-            let writer = if saved.as_deref().is_some_and(|path| {
-                active.and_then(|id| projects.get(id)).and_then(Session::source) != Some(path)
-            }) {
+            let writer = if saved
+                .as_deref()
+                .is_some_and(|path| active.and_then(|id| projects.get(id)).and_then(Session::source) != Some(path))
+            {
                 self.bindings.as_ref().and_then(|bindings| bindings.0)
             } else {
                 active
@@ -362,13 +368,18 @@ impl Web {
 impl eframe::App for Web {
     fn raw_input_hook(&mut self, _: &egui::Context, raw_input: &mut egui::RawInput) {
         // Browsers keep audio off until the person does something on the page.
-        if raw_input.events.iter().any(|e| matches!(e, egui::Event::PointerButton { pressed: true, .. } | egui::Event::Key { pressed: true, .. })) {
+        if raw_input.events.iter().any(|e| {
+            matches!(e, egui::Event::PointerButton { pressed: true, .. } | egui::Event::Key { pressed: true, .. })
+        }) {
             crate::audio::resume();
         }
         // A dropped file is only a name on the web: once its bytes are in memory at /Suhina/Dropped/<name>, a later
         // frame drops that file instead, as the desktop window gets it.
         raw_input.dropped_files.extend(DROPPED.take().into_iter().map(|p| std::sync::Arc::new(InMemory(p)) as _));
-        for f in std::mem::take(&mut raw_input.dropped_files).into_iter().filter(|f| f.path().parent() != Some(Path::new(DROPS))) {
+        for f in std::mem::take(&mut raw_input.dropped_files)
+            .into_iter()
+            .filter(|f| f.path().parent() != Some(Path::new(DROPS)))
+        {
             wasm_bindgen_futures::spawn_local(async move {
                 if let Ok(bytes) = f.bytes_async().await
                     && let Some(name) = f.path().file_name()

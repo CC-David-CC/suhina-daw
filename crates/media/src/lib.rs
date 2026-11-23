@@ -202,7 +202,8 @@ pub fn decode_project_audio_found(project: &Project, project_dir: &Path, trusted
                 scope.spawn(|| {
                     let (mut done, mut found): Done = Default::default();
                     while let Some((file, candidates, streams)) = wanted.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        let Some(path) = candidates.iter().find(|p| std::fs::metadata(p).is_ok_and(|m| m.is_file())) else {
+                        let Some(path) = candidates.iter().find(|p| std::fs::metadata(p).is_ok_and(|m| m.is_file()))
+                        else {
                             done.push((file.clone(), Err(format!("audio file {file} not found"))));
                             continue;
                         };
@@ -344,7 +345,8 @@ fn joined(root: &Path, file: &str) -> Option<PathBuf> {
 /// A project-named file inside its folder, with no parent traversal or symbolic links; or,
 /// outside it, one that `trusted` names.
 pub fn locate(file: &str, absolute: Option<&str>, project_dir: &Path, trusted: &Trusted) -> Option<PathBuf> {
-    #[cfg(target_arch = "wasm32")] return suhina_playground::locate(file, absolute, project_dir);
+    #[cfg(target_arch = "wasm32")]
+    return suhina_playground::locate(file, absolute, project_dir);
     // A project opened by its bare file name (`suhina-cli render song.suhina`) is in the current
     // folder: its parent is the empty path, which has no absolute form of its own.
     let project_dir = if project_dir.as_os_str().is_empty() { Path::new(".") } else { project_dir };
@@ -559,4 +561,5 @@ fn decode_stream(stream: MediaSourceStream, hint: &Hint, seconds: Option<f64>) -
 mod tests;
 
 // Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
-#[cfg(target_arch = "wasm32")] use suhina_playground::std;
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;

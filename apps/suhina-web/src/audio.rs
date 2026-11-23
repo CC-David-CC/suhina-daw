@@ -8,8 +8,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use suhina_engine::model::Project;
 use suhina_engine::{AudioPool, DeviceAssets, Plugins, RenderInputs, RenderOptions, Renderer};
-use suhina_session::{OutputHandle, Player};
 use suhina_session::audio::{AudioSystem, DeviceInfo, HostInfo, LiveOutput, Opened, OutputChoice, OutputInfo};
+use suhina_session::{OutputHandle, Player};
 
 /// Frames per WebAudio buffer: two are queued, so about 85 ms at 48 kHz. Shorter ones break up while the page draws.
 const BUFFER_FRAMES: u32 = 2048;
@@ -106,15 +106,13 @@ impl AudioSystem for WebOutput {
         let device = host.default_output_device().ok_or("this browser has no audio output")?;
         let sample_rate = device.default_output_config().map(|c| c.sample_rate()).unwrap_or(48_000);
         let inputs = RenderInputs::from_audio(audio, suhina_session::devices()).with_assets(assets);
-        let mut renderer = Renderer::build(project, inputs, sample_rate, RenderOptions::STOPPED).map_err(|e| e.to_string())?;
+        let mut renderer =
+            Renderer::build(project, inputs, sample_rate, RenderOptions::STOPPED).map_err(|e| e.to_string())?;
         // No stretch worker thread: the renderer stretches clips itself, as an offline render does.
         let controller = renderer.controller();
         let progress = Arc::new(Progress::default());
-        let config = cpal::StreamConfig {
-            channels: 2,
-            sample_rate,
-            buffer_size: cpal::BufferSize::Fixed(BUFFER_FRAMES),
-        };
+        let config =
+            cpal::StreamConfig { channels: 2, sample_rate, buffer_size: cpal::BufferSize::Fixed(BUFFER_FRAMES) };
         let (watching, failing) = (Arc::clone(&progress), Arc::clone(&progress));
         let mut cue = Vec::new();
         let stream = device

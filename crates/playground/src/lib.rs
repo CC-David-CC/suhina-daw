@@ -22,7 +22,8 @@ pub fn locate(file: &str, absolute: Option<&str>, project_dir: &::std::path::Pat
             return None;
         }
         let candidate = project_dir.join(path);
-        (candidate.starts_with(project_dir) && std::fs::metadata(&candidate).is_ok_and(|m| m.is_file())).then_some(candidate)
+        (candidate.starts_with(project_dir) && std::fs::metadata(&candidate).is_ok_and(|m| m.is_file()))
+            .then_some(candidate)
     })
 }
 
@@ -48,8 +49,8 @@ pub mod std {
     }
 
     pub mod thread {
-        pub use ::std::thread::*;
         use ::std::marker::PhantomData;
+        pub use ::std::thread::*;
 
         /// Returns at once: one thread can only wait by returning to the page.
         pub fn sleep(_: ::std::time::Duration) {}
@@ -87,9 +88,9 @@ pub mod std {
     }
 
     pub mod fs {
-        pub use ::std::fs::*;
         use ::std::cell::RefCell;
         use ::std::collections::{BTreeMap, BTreeSet};
+        pub use ::std::fs::*;
         use ::std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
         use ::std::path::{Component, Path, PathBuf};
 
@@ -150,7 +151,12 @@ pub mod std {
             }
             /// `p` and everything below it.
             fn below(&self, p: &Path) -> Vec<PathBuf> {
-                self.entries.range(p.to_path_buf()..).map(|(k, _)| k).take_while(|k| k.starts_with(p)).cloned().collect()
+                self.entries
+                    .range(p.to_path_buf()..)
+                    .map(|(k, _)| k)
+                    .take_while(|k| k.starts_with(p))
+                    .cloned()
+                    .collect()
             }
         }
 
@@ -364,7 +370,12 @@ pub mod std {
                 return Err(io::Error::other(format!("{} is not a folder", dir.display())));
             }
             let entries = TREE.with(|t| {
-                t.borrow().below(&dir).into_iter().filter(|k| k.parent() == Some(&dir)).map(|k| Ok(DirEntry(k))).collect::<Vec<_>>()
+                t.borrow()
+                    .below(&dir)
+                    .into_iter()
+                    .filter(|k| k.parent() == Some(&dir))
+                    .map(|k| Ok(DirEntry(k)))
+                    .collect::<Vec<_>>()
             });
             Ok(entries.into_iter())
         }

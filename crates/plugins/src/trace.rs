@@ -105,4 +105,5 @@ pub fn state(key: &str, value: String) {
 }
 
 // Playground's browser build: the clock (patches/ableton-live.yaml).
-#[cfg(target_arch = "wasm32")] use suhina_playground::std;
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;

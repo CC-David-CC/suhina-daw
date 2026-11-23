@@ -1593,4 +1593,5 @@ fn audio_files_key(project: &suhina_engine::model::Project) -> u64 {
 mod tests;
 
 // Playground's browser build: the clock (patches/ableton-live.yaml).
-#[cfg(target_arch = "wasm32")] use suhina_playground::std;
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;
