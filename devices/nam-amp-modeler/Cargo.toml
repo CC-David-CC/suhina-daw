@@ -13,3 +13,6 @@ suhina-fs.workspace = true
 
 [lints]
 workspace = true
+
+[target.'cfg(all(target_arch = "wasm32"))'.dependencies]
+suhina-playground = { path = "../../crates/playground" }

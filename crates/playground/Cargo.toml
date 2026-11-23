@@ -1,0 +1,14 @@
+# Playground's browser build of Suhina (patches/ableton-live.yaml in github.com/daijro/openplayground): std's clock,
+# files and threads as wasm32-unknown-unknown can have them. Native builds compile it empty.
+[package]
+name = "suhina-playground"
+description = "Suhina in the browser: the clock, files and threads std lacks on wasm32-unknown-unknown"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-time = "1"
+# A file here is a source symphonia decodes, as std's File is (crates/media). Keep in step with crates/media.
+symphonia-core = "0.6"

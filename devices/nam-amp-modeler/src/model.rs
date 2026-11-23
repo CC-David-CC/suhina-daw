@@ -82,3 +82,6 @@ pub fn display_name(model: &NamModel) -> Option<String> {
 pub fn includes_cab(model: &NamModel) -> Option<bool> {
     model.includes_cab()
 }
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

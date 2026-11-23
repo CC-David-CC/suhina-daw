@@ -1604,3 +1604,6 @@ pub fn settings_of(path: &[super::element::Name]) -> Option<Computed> {
 #[cfg(test)]
 #[path = "native_css_tests.rs"]
 mod tests;
+
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;

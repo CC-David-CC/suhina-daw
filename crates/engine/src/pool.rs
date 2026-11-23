@@ -664,3 +664,6 @@ fn next_job(shared: &Shared, lanes: &mut [WorkerEnd]) -> Option<(usize, Job)> {
 #[cfg(test)]
 #[path = "pool_tests.rs"]
 mod tests;
+
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;

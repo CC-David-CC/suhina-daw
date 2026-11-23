@@ -524,3 +524,6 @@ fn first_edit(elst: &[u8], movie_timescale: u32, timescale: u32) -> Option<Edit>
 #[cfg(test)]
 #[path = "stems_tests.rs"]
 mod tests;
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

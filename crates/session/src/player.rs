@@ -457,3 +457,6 @@ mod reset_tests;
 #[cfg(test)]
 #[path = "player_settings_tests.rs"]
 mod settings_tests;
+
+// Playground's browser build: the clock (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

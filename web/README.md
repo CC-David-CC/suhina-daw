@@ -1,0 +1,19 @@
+# Suhina in WebOS
+
+The browser canvas uses Suhina's desktop editor and its Rust audio engine. The
+browser port adapts the standalone OpenPlayground patch set at commit
+`4317d6b7ec991926713fd1af1bc715c42c0e8a55` to Suhina commit
+`fe2db4a24b439acd440bbc1f51a6e0dda823ccf3`.
+
+Use Rust 1.99.1 with the `wasm32-unknown-unknown` target and Trunk 0.21.14.
+From `apps/suhina-web`, run `trunk build --release --locked`. Trunk uses the
+wasm-bindgen version in the workspace lockfile. Package the output under
+`native/`, copy `web/mount.mjs` to `index.mjs` and include
+`web/workspace.css` beside it. Ship the GPL license, attribution, dependency
+notices and corresponding source link with the WASM distribution.
+
+Use Suhina's File menu to open or save native `.suhina` projects. Browse in
+the save dialog to pick a WebOS Files folder. The browser loads linked audio
+inside the project's folder. Use Collect and Save to include imported audio
+with a project. A browser gesture enables audio output. Native plug-in
+hosting, live audio input and collaboration require separate integrations.

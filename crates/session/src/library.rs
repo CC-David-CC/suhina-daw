@@ -1572,3 +1572,6 @@ pub(crate) fn set_section_open(projects: &mut Projects, params: &Value) -> Resul
     projects.file_library_mut().set_section_open(kind, open).map_err(CommandError::new)?;
     Ok(json!({ "section": kind.name(), "open": open }))
 }
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

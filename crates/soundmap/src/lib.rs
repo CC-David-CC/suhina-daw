@@ -973,3 +973,6 @@ fn scope_seed<'a>(paths: impl Iterator<Item = &'a Path>) -> u64 {
 
 #[cfg(test)]
 mod tests;
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

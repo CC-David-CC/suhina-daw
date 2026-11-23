@@ -486,3 +486,6 @@ fn clear_of(window: Rect, status: Option<Rect>) -> Vec<Rect> {
 fn largest(parts: &[Rect]) -> Rect {
     parts.iter().copied().max_by(|a, b| a.area().total_cmp(&b.area())).unwrap_or(Rect::NOTHING)
 }
+
+// Playground's browser build: the clock (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

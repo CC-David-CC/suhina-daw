@@ -103,3 +103,6 @@ pub fn state(key: &str, value: String) {
         map.insert(key.to_string(), value);
     }
 }
+
+// Playground's browser build: the clock (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

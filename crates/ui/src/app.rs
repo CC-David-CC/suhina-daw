@@ -4592,3 +4592,6 @@ enum CopiedLast {
 #[cfg(test)]
 #[path = "app/instrument_editor_tests.rs"]
 mod instrument_editor_tests;
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

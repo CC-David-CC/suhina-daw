@@ -798,7 +798,7 @@ fn read_sources(
     stretch: StretchMode,
 ) -> Result<Vec<Source>, String> {
     let absolute = absolute(path);
-    if !absolute.is_file() {
+    if !std::fs::metadata(&absolute).is_ok_and(|m| m.is_file()) {
         return Err("not found".into());
     }
     let name = file_stem(&absolute);
@@ -963,7 +963,7 @@ fn place_stems(
     stack: bool,
 ) -> Result<StemsPlaced, CommandError> {
     let absolute = absolute(Path::new(path));
-    if !absolute.is_file() {
+    if !std::fs::metadata(&absolute).is_ok_and(|m| m.is_file()) {
         return Err("not found".into());
     }
     let info = suhina_media::stems::read_info(&absolute)?;
@@ -1096,3 +1096,6 @@ fn place_stems(
     all.extend(tracks);
     Ok(StemsPlaced { group, tracks: all, clips })
 }
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

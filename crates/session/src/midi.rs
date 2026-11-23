@@ -228,3 +228,6 @@ fn set_input(projects: &mut Projects, params: &Value) -> Result<Value, CommandEr
     }
     inputs(projects, &Value::Null)
 }
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

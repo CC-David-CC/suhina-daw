@@ -650,6 +650,11 @@ impl<W: std::io::Write> FileSink<W> {
 /// Writes an Ogg Vorbis file through vorbis_rs: libvorbis at quality 5, the whole mix as f32.
 /// The stream's serial is the spec's seed, so the same export is byte-identical (Ogg embeds a
 /// serial number; a random one would break reproducibility).
+#[cfg(target_arch = "wasm32")]
+fn write_ogg(_path: &Path, _samples: &[f32], _spec: &AudioFileSpec) -> Result<(), String> {
+    Err("Ogg Vorbis export is not available in the browser (it needs libvorbis, C code): choose WAV or FLAC.".into())
+}
+#[cfg(not(target_arch = "wasm32"))]
 fn write_ogg(path: &Path, samples: &[f32], spec: &AudioFileSpec) -> Result<(), String> {
     use std::io::{BufWriter, Write as _};
     use std::num::{NonZeroU8, NonZeroU32};
@@ -680,6 +685,11 @@ fn write_ogg(path: &Path, samples: &[f32], spec: &AudioFileSpec) -> Result<(), S
 /// blocks, the stream is flushed, and the LAME tag frame replaces the empty frame LAME
 /// leaves at the stream's start, so players get gapless playback and the true length. The
 /// ID3v2 header carries the title when the spec has one.
+#[cfg(target_arch = "wasm32")]
+fn write_mp3(_path: &Path, _samples: &[f32], _spec: &AudioFileSpec) -> Result<(), String> {
+    Err("MP3 export is not available in the browser (its encoder is C code): choose WAV or FLAC.".into())
+}
+#[cfg(not(target_arch = "wasm32"))]
 fn write_mp3(path: &Path, samples: &[f32], spec: &AudioFileSpec) -> Result<(), String> {
     let fail = |e: suhina_mp3::Mp3Error| format!("{}: {e}", path.display());
     let mut encoder = Mp3Encoder::new(&Mp3Settings {

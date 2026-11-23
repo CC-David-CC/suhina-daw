@@ -202,7 +202,7 @@ pub fn decode_project_audio_found(project: &Project, project_dir: &Path, trusted
                 scope.spawn(|| {
                     let (mut done, mut found): Done = Default::default();
                     while let Some((file, candidates, streams)) = wanted.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        let Some(path) = candidates.iter().find(|p| p.is_file()) else {
+                        let Some(path) = candidates.iter().find(|p| std::fs::metadata(p).is_ok_and(|m| m.is_file())) else {
                             done.push((file.clone(), Err(format!("audio file {file} not found"))));
                             continue;
                         };
@@ -294,7 +294,7 @@ impl Trusted {
         // Any file on a local disk may be read, so a parent step there reaches nothing more (a
         // file loaded through `/set/../samples/kick.wav` keeps that path).
         if self.local && on_local_disk(path) {
-            return path.is_file().then(|| path.to_path_buf());
+            return std::fs::metadata(path).is_ok_and(|metadata| metadata.is_file()).then(|| path.to_path_buf());
         }
         if path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
             return None;
@@ -307,7 +307,7 @@ impl Trusted {
                 return None;
             }
         }
-        path.is_file().then(|| path.to_path_buf())
+        std::fs::metadata(path).is_ok_and(|metadata| metadata.is_file()).then(|| path.to_path_buf())
     }
 }
 
@@ -344,6 +344,7 @@ fn joined(root: &Path, file: &str) -> Option<PathBuf> {
 /// A project-named file inside its folder, with no parent traversal or symbolic links; or,
 /// outside it, one that `trusted` names.
 pub fn locate(file: &str, absolute: Option<&str>, project_dir: &Path, trusted: &Trusted) -> Option<PathBuf> {
+    #[cfg(target_arch = "wasm32")] return suhina_playground::locate(file, absolute, project_dir);
     // A project opened by its bare file name (`suhina-cli render song.suhina`) is in the current
     // folder: its parent is the empty path, which has no absolute form of its own.
     let project_dir = if project_dir.as_os_str().is_empty() { Path::new(".") } else { project_dir };
@@ -556,3 +557,6 @@ fn decode_stream(stream: MediaSourceStream, hint: &Hint, seconds: Option<f64>) -
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

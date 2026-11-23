@@ -8,6 +8,10 @@
 use std::path::PathBuf;
 
 fn main() {
+    // Playground's browser build: no C compiler for wasm here (patches/ableton-live.yaml).
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("wasm32") {
+        return;
+    }
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
     let lame = manifest.join("../../third_party/lame");
     let libmp3lame = lame.join("libmp3lame");

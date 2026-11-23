@@ -1112,6 +1112,8 @@ dependencies = [
  "coreaudio-rs",
  "dasp_sample",
  "futures",
+ "futures-channel",
+ "futures-util",
  "jni 0.22.4",
  "js-sys",
  "libc",
@@ -1129,6 +1131,8 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "portable-atomic",
  "pulseaudio",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
  "windows 0.62.2",
  "windows-core 0.62.2",
@@ -5490,6 +5494,7 @@ dependencies = [
  "suhina-device-registry",
  "suhina-engine",
  "suhina-model",
+ "suhina-playground",
  "suhina-plugins",
 ]
 
@@ -5620,6 +5625,7 @@ dependencies = [
  "suhina-device-api",
  "suhina-dsp",
  "suhina-fs",
+ "suhina-playground",
 ]
 
 [[package]]
@@ -5630,6 +5636,7 @@ dependencies = [
  "suhina-device-api",
  "suhina-dsp",
  "suhina-fs",
+ "suhina-playground",
 ]
 
 [[package]]
@@ -5715,6 +5722,7 @@ dependencies = [
  "suhina-device-api",
  "suhina-dsp",
  "suhina-fs",
+ "suhina-playground",
  "suhina-stretch",
 ]
 
@@ -5753,6 +5761,7 @@ dependencies = [
  "suhina-dsp",
  "suhina-ipc",
  "suhina-model",
+ "suhina-playground",
  "suhina-realtime",
  "suhina-stretch",
  "suhina-test-support",
@@ -5781,6 +5790,7 @@ version = "0.0.1"
 dependencies = [
  "libc",
  "memmap2",
+ "suhina-playground",
  "windows-sys 0.61.2",
 ]
 
@@ -5792,6 +5802,7 @@ dependencies = [
  "serde_json",
  "suhina-fs",
  "suhina-media",
+ "suhina-playground",
 ]
 
 [[package]]
@@ -5807,6 +5818,7 @@ dependencies = [
  "suhina-device-limiter",
  "suhina-model",
  "suhina-mp3",
+ "suhina-playground",
  "symphonia",
  "vorbis_rs",
 ]
@@ -5848,6 +5860,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "suhina-playground"
+version = "0.0.1"
+dependencies = [
+ "symphonia-core",
+ "web-time",
+]
+
+[[package]]
 name = "suhina-plugin-host"
 version = "0.0.1"
 dependencies = [
@@ -5885,6 +5905,7 @@ dependencies = [
  "json5",
  "serde_json",
  "suhina-ipc",
+ "suhina-playground",
 ]
 
 [[package]]
@@ -5895,6 +5916,7 @@ dependencies = [
  "serde_json",
  "suhina-fs",
  "suhina-model",
+ "suhina-playground",
  "suhina-test-support",
 ]
 
@@ -5935,6 +5957,7 @@ dependencies = [
  "suhina-media",
  "suhina-model",
  "suhina-mp3",
+ "suhina-playground",
  "suhina-plugins",
  "suhina-project-file",
  "suhina-soundmap",
@@ -5953,6 +5976,7 @@ dependencies = [
  "realfft",
  "suhina-fs",
  "suhina-media",
+ "suhina-playground",
 ]
 
 [[package]]
@@ -6037,6 +6061,7 @@ dependencies = [
  "suhina-library",
  "suhina-media",
  "suhina-output",
+ "suhina-playground",
  "suhina-plugins",
  "suhina-session",
  "suhina-soundmap",
@@ -6067,8 +6092,28 @@ dependencies = [
  "semver",
  "serde_json",
  "sha2",
+ "suhina-playground",
  "tar",
  "zip",
+]
+
+[[package]]
+name = "suhina-web"
+version = "0.0.1"
+dependencies = [
+ "cpal",
+ "eframe",
+ "js-sys",
+ "serde_json",
+ "suhina-engine",
+ "suhina-media",
+ "suhina-playground",
+ "suhina-session",
+ "suhina-ui",
+ "uuid",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

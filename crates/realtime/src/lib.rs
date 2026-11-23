@@ -132,13 +132,19 @@ impl RealTime {
         }
     }
 
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_arch = "wasm32")))]
     fn raise(buffer_frames: usize, sample_rate: u32) -> Self {
         let _ = (buffer_frames, sample_rate);
         Self::highest(None)
     }
 
+    #[cfg(target_arch = "wasm32")]
+    fn raise(_: usize, _: u32) -> Self {
+        Self::with(Priority::Normal, None)
+    }
+
     /// The highest ordinary priority, or the normal one where even that is not allowed.
+    #[cfg(not(target_arch = "wasm32"))]
     fn highest(refused: Option<String>) -> Self {
         let priority = match thread_priority::set_current_thread_priority(thread_priority::ThreadPriority::Max) {
             Ok(()) => Priority::Highest,

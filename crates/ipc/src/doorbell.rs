@@ -445,3 +445,6 @@ impl Drop for Doorbell {
 #[cfg(test)]
 #[path = "doorbell_tests.rs"]
 mod tests;
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

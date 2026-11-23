@@ -165,6 +165,8 @@ pub fn file_stamp_now() -> String {
 
 /// `time` in the system's time zone; the Unix epoch for a time `jiff` cannot hold.
 fn local(time: SystemTime) -> jiff::ZonedDateTime {
+    #[cfg(target_arch = "wasm32")]
+    let time = suhina_playground::std_time(time);
     jiff::Timestamp::try_from(time)
         .unwrap_or(jiff::Timestamp::UNIX_EPOCH)
         .to_zoned_datetime(jiff::tz::TimeZone::system())
@@ -758,3 +760,6 @@ fn autosave(projects: &mut Projects, params: &Value) -> Result<Value, CommandErr
 #[cfg(test)]
 #[path = "backup_tests.rs"]
 mod tests;
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

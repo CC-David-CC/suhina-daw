@@ -2619,3 +2619,6 @@ fn hint(painter: &egui::Painter, area: Rect, text: &str) {
 #[cfg(test)]
 #[path = "audio_editor_tests.rs"]
 mod tests;
+
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;

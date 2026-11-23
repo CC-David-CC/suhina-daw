@@ -974,3 +974,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;

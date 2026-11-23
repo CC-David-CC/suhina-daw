@@ -24,3 +24,6 @@ workspace = true
 allocation-counter = "0.8.1" # MIT OR Apache-2.0; the render thread allocates nothing (ADR 0038 › 2)
 suhina-device-registry.workspace = true
 suhina-test-support.workspace = true
+
+[target.'cfg(all(target_arch = "wasm32"))'.dependencies]
+suhina-playground = { path = "../playground" }

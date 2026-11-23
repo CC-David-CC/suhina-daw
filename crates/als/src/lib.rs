@@ -1146,3 +1146,6 @@ fn vst2_preset(preset: Node, id: u32) -> Result<suhina_plugins::vst2::Preset, St
         little_endian,
     })
 }
+
+// Playground's browser build: the clock, files and threads (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

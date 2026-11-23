@@ -747,3 +747,6 @@ impl Chain {
         self.sends = sends;
     }
 }
+
+#[cfg(target_arch = "wasm32")]
+use suhina_playground::std;

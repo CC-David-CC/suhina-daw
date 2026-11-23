@@ -481,3 +481,6 @@ pub enum ExportGather {
     /// The export's data, the plug-ins' states as they were heard.
     Ready(Box<ExportData>),
 }
+
+// Playground's browser build: the clock (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;

@@ -43,3 +43,6 @@ pub(crate) struct DeviceFiles {
     /// every file again.
     pub(crate) rate: u32,
 }
+
+// Playground's browser build: the clock and files (patches/ableton-live.yaml).
+#[cfg(target_arch = "wasm32")] use suhina_playground::std;
