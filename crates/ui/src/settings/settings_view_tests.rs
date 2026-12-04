@@ -15,6 +15,16 @@ fn native_panel_only_targets_the_shown_active_asio_device() {
 use super::*;
 
 #[test]
+fn host_managed_updates_leave_agent_permissions_in_settings() {
+    let host = About { host_manages_updates: true, ..Default::default() };
+    let hidden: Vec<_> = entries().iter().filter(|entry| !entry.available_in(&host)).map(|entry| entry.name).collect();
+    assert_eq!(hidden, ["Check for updates", "Update channel", "Developer mode"]);
+    assert!(entries().iter().all(|entry| entry.available_in(&About::default())));
+    assert_eq!(Page::Agents.display_name(true), "Agents");
+    assert_eq!(Page::Agents.display_name(false), "Agents and updates");
+}
+
+#[test]
 fn driver_memory_survives_restart_and_applies_only_an_available_pair() {
     use suhina_session::audio::{DeviceInfo, HostInfo};
     let about = About {
@@ -118,7 +128,13 @@ fn settings_tree_does_not_cover_the_material_with_opaque_rows() {
     let ctx = egui::Context::default();
     motion::set_enabled(&ctx, false);
     let mut output = ctx.run_ui(Default::default(), |ui| {
-        page_list(ui, ui.painter(), Rect::from_min_size(Pos2::ZERO, Vec2::new(140.0, 300.0)), Some(Page::Projects));
+        page_list(
+            ui,
+            ui.painter(),
+            Rect::from_min_size(Pos2::ZERO, Vec2::new(140.0, 300.0)),
+            Some(Page::Projects),
+            false,
+        );
     });
     assert!(!output.shapes.iter().any(|shape| matches!(&shape.shape,
             egui::Shape::Rect(shape) if shape.fill.is_opaque())));

@@ -11,6 +11,7 @@ use suhina_session::{ProjectId, Session};
 use suhina_ui::interaction::pick::PickField;
 use suhina_ui::settings::Settings;
 use suhina_ui::settings::keymap::Keymap;
+use suhina_ui::settings::settings_view::About;
 use suhina_ui::{App, NewProject, OpenAs, Status};
 use wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
 
@@ -202,6 +203,10 @@ impl Web {
         CTX.with(|c| c.set(cc.egui_ctx.clone()).ok());
         suhina_ui::kit::theme::install(&cc.egui_ctx);
         let mut app = App::new();
+        app.set_about(About {
+            host_manages_updates: api().is_some_and(|files| get(&files, "workspace").as_bool() == Some(true)),
+            ..Default::default()
+        });
         app.projects_mut().set_audio_system(std::sync::Arc::new(crate::audio::WebOutput));
         let (settings, mut warnings) =
             stored(SETTINGS_KEY).map_or_else(|| (Settings::default(), Vec::new()), |t| Settings::from_text(&t));

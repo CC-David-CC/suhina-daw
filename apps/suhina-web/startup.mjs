@@ -13,6 +13,7 @@ if (files) {
   // Async methods need to produce Promises in the same realm as wasm-bindgen.
   globalThis.playgroundFiles = {
     ...files,
+    workspace: true,
     open: (...args) => call('open', args),
     read: (...args) => call('read', args),
     pickFolder: (...args) => call('pickFolder', args),

@@ -114,6 +114,19 @@ fn without_a_project_saving_is_grayed_out_and_opening_is_not() {
     assert!(find(&menus[1].entries, "edit.undo").is_some_and(|item| !item.enabled));
 }
 
+#[test]
+fn host_managed_updates_keep_about_and_remove_the_updater() {
+    let mut app = crate::App::new();
+    let help_entries = |app: &crate::App| app.menus().into_iter().find(|menu| menu.title == "Help").unwrap().entries;
+    assert!(find(&help_entries(&app), "menu.checkUpdates").is_some());
+    app.set_about(crate::settings::settings_view::About { host_manages_updates: true, ..Default::default() });
+    let help = help_entries(&app);
+    assert!(find(&help, "menu.checkUpdates").is_none());
+    assert!(find(&help, "help.about").is_some());
+    app.run_menu_item("menu.checkUpdates", &egui::Context::default(), &mut Vec::new());
+    assert!(!app.updates.open);
+}
+
 /// One frame of two titles side by side, with `events` as the frame's input: the menus
 /// open afterwards.
 fn titles_frame(ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<&'static str> {

@@ -20,6 +20,10 @@ covers:
 
 # Updates
 
+On the WebOS desktop, the host distributes updates. Help contains About Suhina,
+and Settings lists agent permissions under Agents. The hosted editor skips
+startup and manual update checks.
+
 Nightlies change twice a day (see [releasing.md › Nightly](../releasing.md#nightly)), and a
 tester who has to visit the releases page to find out is usually a few builds behind. The start
 panel says when a newer build is out, and one button downloads it, puts it in place of the

@@ -52,6 +52,8 @@ const LIST_LEAST: f32 = 160.0;
 /// Facts the page shows but does not change.
 #[derive(Debug, Clone)]
 pub struct About {
+    /// The host distributes application updates itself.
+    pub host_manages_updates: bool,
     /// What the active project plays on now, read every frame (`audio.info`).
     pub audio_live: Option<suhina_session::OutputInfo>,
     /// The name of the track whose chain came back late from the render workers most often
@@ -88,6 +90,7 @@ pub struct About {
 impl Default for About {
     fn default() -> Self {
         Self {
+            host_manages_updates: false,
             audio_live: None,
             audio_late_track: None,
             audio_hosts: Vec::new(),
@@ -385,6 +388,10 @@ impl Page {
         (Page::Agents, "Agents and updates"),
     ];
 
+    fn display_name(self, host_manages_updates: bool) -> &'static str {
+        if self == Page::Agents && host_manages_updates { "Agents" } else { self.name() }
+    }
+
     /// The page's name, as the list shows it.
     pub fn name(self) -> &'static str {
         Self::ALL.iter().find(|(page, _)| *page == self).map_or("", |(_, name)| name)
@@ -446,7 +453,7 @@ impl PageState {
         if words.is_empty() {
             return matches!(self.page, Page::Audio | Page::Midi);
         }
-        entries().iter().any(|e| matches!(e.page, Page::Audio | Page::Midi) && e.matches(&words))
+        entries().iter().any(|e| matches!(e.page, Page::Audio | Page::Midi) && e.matches(&words, false))
     }
 }
 
@@ -578,11 +585,17 @@ impl Entry {
     /// Every word is in its name, note, section or page; for the shortcuts, in an action's too.
     #[cfg(test)]
     pub(crate) fn matches_words(&self, words: &[String]) -> bool {
-        self.matches(words)
+        self.matches(words, false)
     }
 
-    fn matches(&self, words: &[String]) -> bool {
-        let text = format!("{} {} {} {}", self.name, self.note, self.section, self.page.name()).to_lowercase();
+    fn available_in(&self, about: &About) -> bool {
+        !about.host_manages_updates || !matches!(self.keys, ["check_updates" | "update_channel" | "developer_mode"])
+    }
+
+    fn matches(&self, words: &[String], host_manages_updates: bool) -> bool {
+        let text =
+            format!("{} {} {} {}", self.name, self.note, self.section, self.page.display_name(host_manages_updates))
+                .to_lowercase();
         words.iter().all(|word| text.contains(word.as_str()))
             || (self.page == Page::Keys
                 && actions().iter().any(|a| action_matches(&a.label, &a.id, a.group, "", words)))
@@ -1173,7 +1186,9 @@ pub fn show(ui: &mut Ui, settings: &mut Settings, sources: Sources<'_>, state: &
         Pos2::new(whole.left(), field.bottom() + 8.0),
         Pos2::new(whole.left() + SIDEBAR, whole.bottom()),
     );
-    if let Some(picked) = page_list(ui, &painter, sidebar, (!searching).then_some(state.page)) {
+    if let Some(picked) =
+        page_list(ui, &painter, sidebar, (!searching).then_some(state.page), sources.about.host_manages_updates)
+    {
         if unsaved {
             ask_leave(state, Leave::Page(picked));
         } else {
@@ -1314,11 +1329,15 @@ fn page_body(
     let sizes = |e: &Entry| {
         e.page == Page::Arrangement && (e.section == "Track sizes" || e.keys == ["arrangement_sizes_advanced"])
     };
-    let sizes_match = !words.is_empty() && entries().iter().any(|e| sizes(e) && e.matches(&words));
+    let sizes_match =
+        !words.is_empty() && entries().iter().any(|e| sizes(e) && e.matches(&words, about.host_manages_updates));
     for entry in entries() {
-        let listed =
-            if words.is_empty() { entry.page == shown } else { entry.matches(&words) || (sizes_match && sizes(entry)) };
-        if !listed || !(entry.shown)(cx.settings) {
+        let listed = if words.is_empty() {
+            entry.page == shown
+        } else {
+            entry.matches(&words, about.host_manages_updates) || (sizes_match && sizes(entry))
+        };
+        if !listed || !entry.available_in(about) || !(entry.shown)(cx.settings) {
             continue;
         }
         let advanced = entry.section == ADVANCED && words.is_empty();
@@ -1335,7 +1354,7 @@ fn page_body(
             let title = if words.is_empty() {
                 entry.section.to_string()
             } else {
-                format!("{} › {}", entry.page.name(), entry.section)
+                format!("{} › {}", entry.page.display_name(about.host_manages_updates), entry.section)
             };
             if advanced {
                 // The group is folded until its heading is clicked.
@@ -1413,9 +1432,16 @@ fn page_body(
 }
 
 /// The list of pages, `shown` filled. Returns the page clicked, if it is not the one shown.
-fn page_list(ui: &Ui, painter: &egui::Painter, rect: Rect, shown: Option<Page>) -> Option<Page> {
+fn page_list(
+    ui: &Ui,
+    painter: &egui::Painter,
+    rect: Rect,
+    shown: Option<Page>,
+    host_manages_updates: bool,
+) -> Option<Page> {
     let mut picked = None;
-    for (index, (page, name)) in Page::ALL.into_iter().enumerate() {
+    for (index, (page, _)) in Page::ALL.into_iter().enumerate() {
+        let name = page.display_name(host_manages_updates);
         let row = Rect::from_min_size(
             Pos2::new(rect.left(), rect.top() + index as f32 * SIDEBAR_ROW),
             Vec2::new(rect.width(), SIDEBAR_ROW),

@@ -108,19 +108,18 @@ impl App {
         if self.projects.active().is_some() {
             projects.push(Item::new("menu.closeProject", "Close project").into());
         }
+        let mut help = Vec::new();
+        if !self.about.host_manages_updates {
+            help.push(Item::new("menu.checkUpdates", "Check for updates…").into());
+        }
+        help.push(item("help.about", "About Suhina").into());
         vec![
             Menu { title: "File", entries: file },
             Menu { title: "Edit", entries: edit },
             Menu { title: "View", entries: view },
             Menu { title: "Projects", entries: projects },
             Menu { title: "Options", entries: vec![item("settings.open", "Settings").into()] },
-            Menu {
-                title: "Help",
-                entries: vec![
-                    Item::new("menu.checkUpdates", "Check for updates…").into(),
-                    item("help.about", "About Suhina").into(),
-                ],
-            },
+            Menu { title: "Help", entries: help },
         ]
     }
 
@@ -184,7 +183,7 @@ impl App {
                 }
             }
             "settings.open" => self.settings_open = true,
-            "menu.checkUpdates" => self.updates.open_dialog(),
+            "menu.checkUpdates" if !self.about.host_manages_updates => self.updates.open_dialog(),
             "help.about" => self.about_open = true,
             recent if recent.starts_with("menu.recent.") => {
                 let index = recent.trim_start_matches("menu.recent.").parse::<usize>().ok();

@@ -2013,7 +2013,9 @@ impl App {
     /// Checks for updates as Settings › Agents and updates › Updates says; the desktop app calls it once
     /// the window is up, tests never do (`docs/spec/updates.md`).
     pub fn check_updates_at_start(&mut self, ctx: &egui::Context) {
-        self.updates.at_start(ctx, &self.settings.updates);
+        if !self.about.host_manages_updates {
+            self.updates.at_start(ctx, &self.settings.updates);
+        }
     }
 
     /// Restart now was pressed and the window is closing: the updated build is to be started.
