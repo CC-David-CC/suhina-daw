@@ -1,4 +1,11 @@
 # Suhina
+
+## Suhina in WebOS
+
+Keep linked WAV files in the same Files folder as your `.suhina` project. Open the project, press **Space** to play or pause and save from the File menu. Check the message below the editor for the saved file name. Use **Collect and Save** when you need a portable project.
+
+Chromium guest tests on December 16, 2026 passed on **NVIDIA RTX PRO 6000** and **SwiftShader software rendering**. We opened a session with linked audio, added a track, saved, downloaded and reopened the project, and measured playback and silence after pause. The file message stayed visible with the window tiled and maximized. Physical speaker output, touch and signed-in storage still need testing. See the [browser build notes](web/README.md) for input and plug-in limitations.
+
 <img width="12525" height="3663" alt="suhina-logo" src="https://github.com/user-attachments/assets/7efa72b4-fba5-42f3-9503-0ea9f4e864f6" />
 
 <p align="center">

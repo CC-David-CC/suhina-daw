@@ -1,17 +1,24 @@
 .suhina-workspace {
+  /* Desktop's .window-content already deducts the title bar. */
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
+  min-width: 0;
   min-height: 0;
 }
 .suhina-workspace iframe {
   border: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   width: 100%;
+  min-width: 0;
   min-height: 0;
 }
 .suhina-workspace p {
+  /* Keep wrapped save notices readable without displacing the whole editor. */
+  flex: none;
+  box-sizing: border-box;
+  max-height: 40%;
+  overflow: auto;
   margin: 0;
   padding: 4px 8px;
   font: 12px system-ui, sans-serif;
