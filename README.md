@@ -4,7 +4,9 @@
 
 Keep linked WAV files in the same Files folder as your `.suhina` project. Open the project, press **Space** to play or pause and save from the File menu. Check the message below the editor for the saved file name. Use **Collect and Save** when you need a portable project.
 
-Chromium guest tests on December 16, 2026 passed on **NVIDIA RTX PRO 6000** and **SwiftShader software rendering**. We opened a session with linked audio, added a track, saved, downloaded and reopened the project, and measured playback and silence after pause. The file message stayed visible with the window tiled and maximized. Physical speaker output, touch and signed-in storage still need testing. See the [browser build notes](web/README.md) for input and plug-in limitations.
+**Recover an edit.** By default, Suhina checks for unsaved changes every five minutes while the editor is open. In Files, look beside your project for a file with **Recovery** in its name. For a new project, look in **Suhina → Projects**. Open that copy, listen to the result and choose **Save As** to keep it under a name you choose. Guest files are temporary. Download your project and any linked audio before leaving the tab.
+
+Chromium guest tests on December 16, 2026 passed on **NVIDIA RTX PRO 6000** and **SwiftShader software rendering**. We opened a session with linked audio, added a track, saved, downloaded and reopened the project, and measured playback and silence after pause. In a private browser preview, both renderers also recovered an unsaved second track after the five-minute interval. We downloaded the original before manual Save and verified that its bytes were unchanged. The recovery copy reopened with its linked recording audible in the browser audio graph. The file message stayed visible with the window tiled and maximized. Physical speaker output, touch and signed-in storage still need testing. See the [browser build notes](web/README.md) for input and plug-in limitations.
 
 <img width="12525" height="3663" alt="suhina-logo" src="https://github.com/user-attachments/assets/7efa72b4-fba5-42f3-9503-0ea9f4e864f6" />
 

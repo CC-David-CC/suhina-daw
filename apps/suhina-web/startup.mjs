@@ -16,6 +16,7 @@ if (files) {
     workspace: true,
     open: (...args) => call('open', args),
     read: (...args) => call('read', args),
+    recovery: (...args) => call('recovery', args),
     pickFolder: (...args) => call('pickFolder', args),
   };
 }

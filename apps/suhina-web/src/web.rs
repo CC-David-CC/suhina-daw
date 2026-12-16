@@ -219,6 +219,9 @@ impl Web {
         let _ = fs::create_dir_all(TEMPLATES);
         app.set_settings(&cc.egui_ctx, settings);
         app.set_keymap(keymap);
+        if api().is_some_and(|files| get(&files, "workspace").as_bool() == Some(true)) {
+            app.projects_mut().use_workspace_backups(PROJECTS.into());
+        }
         if let Some(warning) = warnings.first() {
             app.set_status(Status::Hint(warning.clone()));
         }
@@ -325,6 +328,23 @@ impl Web {
             store(KEYMAP_KEY, &keymap.to_json());
         }
         let _ = self.app.take_theme_actions();
+        for snapshot in self.app.projects_mut().take_workspace_backups() {
+            let source = snapshot.source().map_or(JsValue::NULL, |path| format!("browser:{}", path.display()).into());
+            let bytes = js_sys::Uint8Array::from(snapshot.bytes().as_slice());
+            let receipt =
+                call("recovery", &[snapshot.project().0.into(), source, bytes.into(), snapshot.clean_up().into()]);
+            wasm_bindgen_futures::spawn_local(async move {
+                let path = wait(receipt).await.and_then(|value| value.as_string());
+                let result = path
+                    .as_deref()
+                    .and_then(|path| path.strip_prefix("browser:"))
+                    .filter(|path| path.starts_with('/') && path.ends_with(".suhina"))
+                    .map(PathBuf::from)
+                    .ok_or_else(|| "Files could not confirm a recovery copy. Save As to keep your work.".to_string());
+                snapshot.finish(result);
+                repaint();
+            });
+        }
         let changes = js_sys::Array::new();
         for path in fs::changes() {
             if let Ok(bytes) = fs::read(&path) {

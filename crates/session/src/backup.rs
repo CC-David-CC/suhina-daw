@@ -118,11 +118,19 @@ pub(crate) struct SessionBackups {
     /// Backups written to the settings folder, while the project had no file of its own.
     pub(crate) in_settings: Vec<PathBuf>,
     pub(crate) last: Option<Backup>,
+    retry: bool,
 }
 
 impl Default for SessionBackups {
     fn default() -> Self {
-        Self { backed_at: 0, plugin_revision: 0, since: Instant::now(), in_settings: Vec::new(), last: None }
+        Self {
+            backed_at: 0,
+            plugin_revision: 0,
+            since: Instant::now(),
+            in_settings: Vec::new(),
+            last: None,
+            retry: false,
+        }
     }
 }
 
@@ -186,6 +194,7 @@ pub(crate) struct Backups {
     /// Tells this run's journal entries from other runs'.
     run: String,
     writer: Option<Writer>,
+    workspace: Option<Workspace>,
     notices: Vec<String>,
 }
 
@@ -198,6 +207,7 @@ impl Default for Backups {
             folder: None,
             run: format!("{nanos}-{}", std::process::id()),
             writer: None,
+            workspace: None,
             notices: Vec::new(),
         }
     }
@@ -217,6 +227,15 @@ impl Backups {
     }
 
     fn send(&mut self, message: Message) {
+        if let Some(host) = &mut self.workspace {
+            // Files owns its own revision history. Never send desktop journal maintenance
+            // or deletions to the browser, even after a successful manual save.
+            if let Message::Write(job) = message {
+                host.pending += 1;
+                host.queue.push(WorkspaceBackup { job, done: host.done.clone() });
+            }
+            return;
+        }
         if self.writer.is_none() {
             match Writer::start(self.journal()) {
                 Ok(writer) => self.writer = Some(writer),
@@ -236,6 +255,9 @@ impl Backups {
 
     /// Waits up to `timeout` until the backup thread has done everything sent to it.
     fn flush(&mut self, timeout: Duration) -> bool {
+        if let Some(host) = &self.workspace {
+            return host.pending == 0;
+        }
         let (done, wait) = mpsc::channel();
         self.send(Message::Flush(done));
         wait.recv_timeout(timeout).is_ok()
@@ -284,6 +306,44 @@ struct Done {
     project: u32,
     result: Result<Backup, String>,
     in_settings: bool,
+}
+
+struct Workspace {
+    queue: Vec<WorkspaceBackup>,
+    pending: usize,
+    done: mpsc::Sender<Done>,
+    finished: mpsc::Receiver<Done>,
+    unbound: PathBuf,
+}
+
+/// A snapshot to be written asynchronously by the workspace, outside the audio callback.
+pub struct WorkspaceBackup {
+    job: Box<Job>,
+    done: mpsc::Sender<Done>,
+}
+
+impl WorkspaceBackup {
+    pub fn project(&self) -> ProjectId {
+        ProjectId(self.job.project)
+    }
+
+    pub fn source(&self) -> Option<&Path> {
+        self.job.file.as_deref()
+    }
+
+    pub fn clean_up(&self) -> bool {
+        self.job.clean_up
+    }
+
+    pub fn bytes(&self) -> Vec<u8> {
+        suhina_project_file::to_json(&self.job.snapshot).into_bytes()
+    }
+
+    /// Only a Files acknowledgement establishes that a recovery copy exists.
+    pub fn finish(self, result: Result<PathBuf, String>) {
+        let result = result.map(|path| Backup { path, written: SystemTime::now() });
+        let _closed = self.done.send(Done { project: self.job.project, result, in_settings: false });
+    }
 }
 
 struct Writer {
@@ -523,10 +583,27 @@ impl Projects {
         self.backups.interval
     }
 
+    /// Use asynchronous workspace storage instead of the native filesystem and thread.
+    /// Called once when creating a browser session, before opening any projects.
+    pub fn use_workspace_backups(&mut self, unbound: PathBuf) {
+        let (done, finished) = mpsc::channel();
+        self.backups.workspace = Some(Workspace { queue: Vec::new(), pending: 0, done, finished, unbound });
+    }
+
+    pub fn take_workspace_backups(&mut self) -> Vec<WorkspaceBackup> {
+        self.backups.workspace.as_mut().map(|host| std::mem::take(&mut host.queue)).unwrap_or_default()
+    }
+
     /// Where the backups of project `id` go: `.backup` beside the file it came from, or the
     /// settings folder's `backups` for one with no file.
     pub fn backup_folder(&self, id: ProjectId) -> Option<PathBuf> {
         let session = self.get(id)?;
+        if let Some(host) = &self.backups.workspace {
+            // Sibling copies keep linked WAV paths relative to their original folder.
+            return Some(
+                session.source().and_then(Path::parent).map_or_else(|| host.unbound.clone(), Path::to_path_buf),
+            );
+        }
         match session.source() {
             Some(source) => Some(source.parent().map_or_else(PathBuf::new, Path::to_path_buf).join(FOLDER)),
             None => self.backups.folder.clone(),
@@ -537,7 +614,9 @@ impl Projects {
     pub fn backup_due(&self, id: ProjectId) -> bool {
         self.get(id).is_some_and(|s| {
             s.has_unsaved_changes()
-                && (s.history.changes != s.backup.backed_at || s.plugins.edits.revision() != s.backup.plugin_revision)
+                && (s.backup.retry
+                    || s.history.changes != s.backup.backed_at
+                    || s.plugins.edits.revision() != s.backup.plugin_revision)
         })
     }
 
@@ -555,6 +634,7 @@ impl Projects {
         let session = self.get_mut(id).ok_or("no such project")?;
         let file = session.source().map(Path::to_path_buf);
         let snapshot = session.snapshot(&folder);
+        session.backup.retry = false;
         session.backup.backed_at = session.history.changes;
         session.backup.plugin_revision = session.plugins.edits.revision();
         session.backup.since = Instant::now();
@@ -610,9 +690,15 @@ impl Projects {
     }
 
     fn take_finished(&mut self) {
-        let finished: Vec<Done> = match &self.backups.writer {
-            Some(writer) => writer.from.try_iter().collect(),
-            None => Vec::new(),
+        let finished: Vec<Done> = if let Some(host) = &mut self.backups.workspace {
+            let batch: Vec<_> = host.finished.try_iter().collect();
+            host.pending = host.pending.saturating_sub(batch.len());
+            batch
+        } else {
+            match &self.backups.writer {
+                Some(writer) => writer.from.try_iter().collect(),
+                None => Vec::new(),
+            }
         };
         for done in finished {
             match done.result {
@@ -621,10 +707,18 @@ impl Projects {
                         if done.in_settings && session.backup.in_settings.len() < MAX_ENTRIES {
                             session.backup.in_settings.push(backup.path.clone());
                         }
+                        session.backup.retry = false;
                         session.backup.last = Some(backup);
                     }
                 }
-                Err(e) => self.backups.note(e),
+                Err(e) => {
+                    if self.backups.workspace.is_some()
+                        && let Some(session) = self.get_mut(ProjectId(done.project))
+                    {
+                        session.backup.retry = true;
+                    }
+                    self.backups.note(e);
+                }
             }
         }
     }
@@ -654,7 +748,7 @@ impl Projects {
             self.back_up_critical(id);
             self.backups_after_close(id);
         }
-        if self.backups.writer.is_none() {
+        if self.backups.writer.is_none() && self.backups.workspace.is_none() {
             return true;
         }
         self.backups.flush(timeout)
@@ -726,7 +820,7 @@ fn autosave(projects: &mut Projects, params: &Value) -> Result<Value, CommandErr
     let mut written = Value::Null;
     if now == Some(true) {
         let id = projects.active().ok_or("no project is open")?;
-        if projects.back_up(id)? {
+        if projects.back_up(id)? && projects.backups.workspace.is_none() {
             if !projects.backups.flush(NOW_WAIT) {
                 return Err("the backup did not finish in time".into());
             }
@@ -753,6 +847,9 @@ fn autosave(projects: &mut Projects, params: &Value) -> Result<Value, CommandErr
     });
     if now == Some(true) {
         result["written"] = written;
+        if let Some(host) = &projects.backups.workspace {
+            result["pending"] = json!(host.pending);
+        }
     }
     Ok(result)
 }

@@ -48,6 +48,11 @@ export function mount(host) {
   const confirmedProjects = new Map();
   const observed = new Map();
   const failed = new Map();
+  // A recovery revision never authorizes a normal Save (or vice versa).
+  const recoveries = new Map();
+  const opening = new Set();
+  const run = crypto.randomUUID().slice(0, 8);
+  let sequence = 0;
   let active;
   let dirty = false;
   let transferring = false;
@@ -77,7 +82,16 @@ export function mount(host) {
 
   async function read(path, project = false) {
     check();
-    const result = await context.files.read(path, {signal});
+    if (project) opening.add(path);
+    let result;
+    try {
+      // Wait for any already-started write before reading its revision.
+      if (project) await writes;
+      check();
+      result = await context.files.read(path, {signal});
+    } finally {
+      if (project) opening.delete(path);
+    }
     check();
     if (!revision.test(result.sha256)) throw Error('Files returned an invalid revision.');
     if (project) observed.set(path, result.sha256);
@@ -93,7 +107,9 @@ export function mount(host) {
       const found = async () => (await list(parent)).some(entry => entry.directory && entry.name === part);
       if (!await found()) {
         try {
+          check();
           await context.files.mkdir(folder, {signal});
+          check();
         } catch (error) {
           if (error?.status !== 409 || !await found()) throw error;
         }
@@ -121,6 +137,7 @@ export function mount(host) {
       for (const {path, bytes} of files) {
         check();
         await ensureFolders(path);
+        check();
         const confirmed = confirmedProjects.get(project);
         const expected = isSession(path)
           ? (confirmed?.path === path ? confirmed.sha256 : null)
@@ -151,6 +168,73 @@ export function mount(host) {
       if (saved) failed.set(project, error.message);
       status.textContent = error.message;
     });
+  }
+
+  function recoveryPath(source) {
+    const folder = source ? source.slice(0, source.lastIndexOf('/') + 1) : 'Suhina/Projects/';
+    const stem = source ? nameOf(source).replace(/\.(suhina|als)$/i, '') : 'Untitled';
+    // Leave room for the suffix even when the original name uses multibyte characters.
+    return folder + Array.from(stem).slice(0, 48).join('') + ' Recovery ' + run + '-' + (++sequence) + '.suhina';
+  }
+
+  function inUse(path) {
+    return opening.has(path) || observed.has(path) || [...openProjects.values()].includes(path);
+  }
+
+  async function recovery(project, source, bytes, cleanUp) {
+    try {
+      check();
+      if (!Number.isInteger(project) || project < 0 || project > 0xffffffff || typeof cleanUp !== 'boolean') {
+        throw Error('Invalid Suhina recovery request.');
+      }
+      const original = source === null ? null : workspacePath(source);
+      if (original !== null && (source !== virtual(original) || !/\.(suhina|als)$/i.test(original))) {
+        throw Error('Choose a Suhina or ALS project in My files.');
+      }
+      // The typed array comes from a different window. Snapshot it before queueing.
+      if (!ArrayBuffer.isView(bytes) || Object.prototype.toString.call(bytes) !== '[object Uint8Array]' ||
+          !bytes.byteLength || bytes.byteLength > 128 * 1024 * 1024) {
+        throw Error('Recovery data must be nonempty and at most 128 MiB.');
+      }
+      const data = new Blob([bytes], {type: 'application/json'});
+      const receipt = writes.then(async () => {
+        check();
+        const prior = recoveries.get(project);
+        const reuse = cleanUp && prior?.source === original && !inUse(prior.path);
+        const path = reuse ? prior.path : recoveryPath(original);
+        await ensureFolders(path);
+        check();
+        if (path === original || inUse(path)) throw Error('The recovery file is open. Save a separate copy.');
+        // Retire the previous slot before writing. If confirmation fails, the next
+        // attempt must create a fresh copy rather than retry a stale revision.
+        recoveries.delete(project);
+        const result = await context.files.write(path, data, reuse ? prior.sha256 : null, {signal});
+        check();
+        if (!revision.test(result?.sha256)) throw Error('Files did not confirm the recovery copy.');
+        if (cleanUp) recoveries.set(project, {source: original, path, sha256: result.sha256});
+        return virtual(path);
+      });
+      // Keep close, transfer and manual saves ordered even if the caller sees a rejection.
+      writes = receipt.catch(() => {});
+      return await receipt;
+    } catch (error) {
+      if (error?.name === 'AbortError' || signal.aborted) throw error;
+      check();
+      const reason = error?.status === 409
+        ? 'The recovery file changed. Use Save As to keep your edits.'
+        : error?.message || 'Save your work in Files.';
+      const message = 'Suhina could not save a recovery copy. ' + reason;
+      status.textContent = message;
+      throw Error(message, {cause: error});
+    }
+  }
+
+  async function finishWrites() {
+    let pending;
+    do {
+      pending = writes;
+      await pending;
+    } while (pending !== writes);
   }
 
   view.suhinaFiles = {
@@ -186,6 +270,7 @@ export function mount(host) {
       return selected == null ? undefined : '/' + workspacePath(selected, true);
     },
     commit,
+    recovery,
     projects(id, paths) {
       check();
       active = id;
@@ -213,7 +298,7 @@ export function mount(host) {
     await start;
     check();
     unregister = context.registerFileWriter?.(async () => {
-      await writes;
+      await finishWrites();
       if (dirty || failed.size) throw Error('Save the Suhina session before transferring Files.');
       transferring = true;
       view.inert = true;
@@ -239,7 +324,7 @@ export function mount(host) {
     focus: () => view.focus(),
     inspect: () => ({path: binding?.path ?? null, dirty: dirty || failed.size > 0}),
     async requestClose() {
-      await writes;
+      await finishWrites();
       return (!dirty && !failed.size) || host.ui.confirm('Discard unsaved changes to this session?', {confirmLabel: 'Discard', signal});
     },
     dispose() {

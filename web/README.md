@@ -18,3 +18,22 @@ the save dialog to pick a WebOS Files folder. The browser loads linked audio
 inside the project's folder. Use Collect and Save to include imported audio
 with a project. A browser gesture enables audio output. Native plug-in
 hosting, live audio input and collaboration require separate integrations.
+
+## Recovery in Files
+
+The WebOS host queues recovery writes alongside manual saves. An editor gets
+a fresh random suffix for its copies. With backup clean-up on, it can reuse
+a copy it created for that project if the saved revision still matches and
+the copy is closed in that editor. Other tabs can have unsaved edits that
+Files cannot detect. Use **Save As** after opening a recovery file.
+
+The copy contains project data. Keep linked recordings in their original
+location. An automatic write leaves the active filename and unsaved marker
+alone. The editor waits for a revision from Files before it confirms the
+backup. If writing fails, save your work manually and check available space.
+Closing a guest tab can remove the original and its recovery copies.
+
+To change the schedule, open **Settings → Projects and backups → Backup
+interval**. The default is five minutes. Suspended browser tabs can delay
+the next check. Run `node --test web/mount.test.mjs` from the repository
+root to check the file bridge, including conflicts and session changes.

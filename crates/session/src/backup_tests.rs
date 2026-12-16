@@ -370,3 +370,54 @@ fn system_times_are_written_as_local_times() {
 fn written_in(time: SystemTime, zone: jiff::tz::TimeZone) -> jiff::ZonedDateTime {
     jiff::Timestamp::try_from(time).unwrap().to_zoned_datetime(zone)
 }
+
+#[test]
+fn workspace_recovery_only_confirms_files_receipts_and_retries_failed_writes() {
+    let (mut projects, id) = changed_projects(Path::new("/unused"));
+    projects.use_workspace_backups("/Suhina/Projects".into());
+    assert_eq!(projects.backup_folder(id), Some("/Suhina/Projects".into()));
+    let queued = autosave(&mut projects, &json!({"now":true})).unwrap();
+    assert_eq!(queued["pending"], 1);
+    assert!(queued["written"].is_null());
+    let mut batch = projects.take_workspace_backups();
+    assert_eq!(batch.len(), 1);
+    let first = batch.pop().unwrap();
+    assert_eq!(first.project(), id);
+    assert_eq!(first.source(), None);
+    assert!(serde_json::from_slice::<Value>(&first.bytes()).is_ok());
+    first.finish(Err("No space".into()));
+    assert_eq!(projects.tick_backups().notices, vec!["No space"]);
+    assert!(projects.backup_due(id));
+    assert!(projects.get(id).unwrap().last_backup().is_none());
+    assert!(projects.back_up(id).unwrap());
+    let path = PathBuf::from("/Suhina/Projects/Untitled Recovery.suhina");
+    projects.take_workspace_backups().pop().unwrap().finish(Ok(path.clone()));
+    assert!(projects.tick_backups().notices.is_empty());
+    let session = projects.get(id).unwrap();
+    assert_eq!(session.last_backup().unwrap().path, path);
+    assert!(session.has_unsaved_changes());
+    assert!(session.source().is_none());
+    assert!(!projects.backup_due(id));
+    projects.backups_after_save(id);
+    projects.backups_after_close(id);
+    assert!(projects.backups.writer.is_none());
+    assert!(projects.take_workspace_backups().is_empty());
+}
+
+#[test]
+fn workspace_interval_controls_recovery_and_preserves_later_edits() {
+    let (mut projects, id) = changed_projects(Path::new("/unused"));
+    projects.use_workspace_backups("/Suhina/Projects".into());
+    projects.set_backup_settings(Interval::Never, false);
+    projects.get_mut(id).unwrap().backup.since = Instant::now() - Duration::from_secs(610);
+    projects.tick_backups();
+    assert!(projects.take_workspace_backups().is_empty());
+    projects.set_backup_settings(Interval::Minutes(5), false);
+    projects.tick_backups();
+    let first = projects.take_workspace_backups().pop().unwrap();
+    assert!(!first.clean_up());
+    projects.execute("transport.setTempo", &json!({"bpm": 121})).unwrap();
+    first.finish(Ok("/Suhina/Projects/Untitled Recovery.suhina".into()));
+    projects.tick_backups();
+    assert!(projects.backup_due(id));
+}
